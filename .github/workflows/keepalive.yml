@@ -13,6 +13,10 @@ on:
     - cron: "17 6 * * *"
   workflow_dispatch:
 
+# Lets the last step re-enable this workflow. Nothing else in the job needs a token.
+permissions:
+  actions: write
+
 jobs:
   ping:
     runs-on: ubuntu-latest
@@ -61,3 +65,12 @@ jobs:
           fi
 
           echo "Database reached; inactivity timer reset."
+
+      # GitHub switches off scheduled workflows after 60 days without a commit, which on a
+      # finished portfolio repo is guaranteed. Re-enabling the workflow through the API
+      # resets that clock without a dummy commit. always() so it still runs when the ping fails.
+      - name: Keep this schedule from being disabled
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"
